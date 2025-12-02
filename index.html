@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<title>RSA</title>
+<!-- فونت شبنم -->
+<link href="https://cdn.fontcdn.ir/Font/Persian/Shabnam/Shabnam.css" rel="stylesheet">
+<style>
+body {
+    font-family: 'Shabnam', Tahoma, sans-serif; /* تغییر به شبنم */
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: #f0f0f0;
+    padding: 20px;
+    margin: 0;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+}
+
+h2 {
+    font-family: 'Shabnam', Tahoma, sans-serif; /* شبنم */
+    font-size: clamp(2rem, 5vw, 2.5rem); /* ریسپانسیو */
+    font-weight: 900;
+    text-align: center;
+    background: linear-gradient(45deg, #ff416c, #ff4b2b);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    margin-bottom: 30px;
+}
+
+/* کارت‌ها */
+.card {
+    background: rgba(255,255,255,0.05);
+    padding: 20px;
+    border-radius: 15px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    transition: transform 0.3s;
+}
+
+.card:hover {
+    transform: scale(1.02);
+}
+
+/* فرم و دکمه‌ها */
+input, textarea {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid #555;
+    background: rgba(255,255,255,0.05);
+    color: #fff;
+    padding: 10px;
+    margin: 6px 0 12px 0;
+    font-size: 14px;
+    resize: vertical;
+    font-family: 'Shabnam', Tahoma, sans-serif; /* شبنم */
+}
+
+button {
+    background: linear-gradient(45deg, #ff416c, #ff4b2b);
+    color: white;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-top: 5px;
+    font-family: 'Shabnam', Tahoma, sans-serif; /* شبنم */
+}
+
+button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 15px rgba(255,0,80,0.5);
+}
+
+/* بخش نمایش خروجی */
+.output {
+    background: rgba(255,255,255,0.1);
+    padding: 15px;
+    border-radius: 12px;
+    min-height: 60px;
+    font-family: monospace;
+    word-break: break-word;
+    margin-top: 8px;
+    transition: all 0.3s;
+}
+
+/* برچسب‌ها */
+label {
+    font-weight: bold;
+    margin-top: 10px;
+    display: block;
+    font-family: 'Shabnam', Tahoma, sans-serif; /* شبنم */
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h2> RSA</h2>
+
+<div class="card">
+<label>p:</label>
+<input type="number" id="p" value="61">
+<label>q:</label>
+<input type="number" id="q" value="53">
+<button onclick="generateKeys()">تولید کلید</button>
+<div class="output" id="keysOutput"></div>
+</div>
+
+<div class="card">
+<label>متن برای رمزگذاری:</label>
+<textarea id="plainText" rows="4"></textarea>
+<button onclick="encryptText()">رمزگذاری</button>
+</div>
+
+<div class="card">
+<label>متن رمز شده (اعداد جداشده با کاما):</label>
+<textarea id="cipherText" rows="4"></textarea>
+<button onclick="decryptText()">رمزگشایی</button>
+</div>
+
+<div class="card output" id="decryptedOutput"></div>
+
+</div>
+
+<script>
+let e, n, d;
+
+async function generateKeys() {
+    const response = await fetch("/generate_keys", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            p: document.getElementById("p").value,
+            q: document.getElementById("q").value
+        })
+    });
+    const data = await response.json();
+    if(data.error){ alert(data.error); return; }
+    e = data.e; n = data.n; d = data.d;
+    document.getElementById("keysOutput").innerText = `e: ${e}\nn: ${n}\nd: ${d}`;
+}
+
+async function encryptText() {
+    if(!e || !n){ alert("ابتدا کلیدها را بسازید"); return; }
+    const text = document.getElementById("plainText").value;
+    const response = await fetch("/encrypt", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({e: e, n: n, text: text})
+    });
+    const data = await response.json();
+    if(data.error){ alert(data.error); return; }
+    document.getElementById("cipherText").value = data.cipher.join(",");
+}
+
+async function decryptText() {
+    if(!d || !n){ alert("ابتدا کلیدها را بسازید"); return; }
+    const cipher = document.getElementById("cipherText").value.split(",").map(x=>parseInt(x));
+    const response = await fetch("/decrypt", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({d: d, n: n, cipher: cipher})
+    });
+    const data = await response.json();
+    if(data.error){ alert(data.error); return; }
+    document.getElementById("decryptedOutput").innerText = data.text;
+}
+</script>
+</body>
+</html>

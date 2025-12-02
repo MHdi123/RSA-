@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "functions": {
+    "api/*.py": {
+      "runtime": "python3.12"
+    }
+  },
+  "routes": [
+    { "src": "/generate_keys", "dest": "/api/generate_keys.py" },
+    { "src": "/encrypt", "dest": "/api/encrypt.py" },
+    { "src": "/decrypt", "dest": "/api/decrypt.py" }
+  ]
+}
